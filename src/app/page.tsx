@@ -1,65 +1,136 @@
-import Image from "next/image";
+"use client";
+
+import { useState, useRef, useCallback, useEffect } from "react";
+import Navbar from "@/components/Navbar";
+import Hero from "@/components/Hero";
+import SearchOverlay from "@/components/SearchOverlay";
+import ScrollProgress from "@/components/ScrollProgress";
+import MovieDetailModal from "@/components/MovieDetailModal";
+import GenreBrowseModal from "@/components/GenreBrowseModal";
+import TrendingMovies from "@/components/TrendingMovies";
+import GenreDiscovery from "@/components/GenreDiscovery";
+import AIRecommendations from "@/components/AIRecommendations";
+import FeaturedCollections from "@/components/FeaturedCollections";
+import Testimonials from "@/components/Testimonials";
+import Footer from "@/components/Footer";
 
 export default function Home() {
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [selectedMovieId, setSelectedMovieId] = useState<number | null>(null);
+  const [genreModal, setGenreModal] = useState<{ id: number; name: string } | null>(null);
+  const recommendationsRef = useRef<HTMLDivElement>(null);
+  const trendingRef = useRef<HTMLDivElement>(null);
+  const aiSearchInputRef = useRef<HTMLInputElement>(null);
+
+  const handleExploreClick = () => {
+    recommendationsRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  const handleTrendingClick = () => {
+    trendingRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  const handleMovieClick = useCallback((movieId: number) => {
+    setSelectedMovieId(movieId);
+  }, []);
+
+  const handleFindSimilar = useCallback((movieId: number, title: string) => {
+    setSelectedMovieId(null);
+    recommendationsRef.current?.scrollIntoView({ behavior: "smooth" });
+    window.dispatchEvent(
+      new CustomEvent("cinemind:find-similar", { detail: { movieId, title } })
+    );
+  }, []);
+
+  const handleGetSimilarFromSearch = useCallback((movieId: number, title: string) => {
+    handleFindSimilar(movieId, title);
+  }, [handleFindSimilar]);
+
+  const handleAiPicksClick = useCallback(() => {
+    recommendationsRef.current?.scrollIntoView({ behavior: "smooth" });
+    setTimeout(() => {
+      aiSearchInputRef.current?.focus();
+    }, 600);
+  }, []);
+
+  const handleGenreClick = useCallback((genreId: number, genreName: string) => {
+    setGenreModal({ id: genreId, name: genreName });
+  }, []);
+
+  // Cmd+K / Ctrl+K to open search
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
+        e.preventDefault();
+        setIsSearchOpen(true);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <main className="relative">
+      <ScrollProgress />
+
+      <Navbar
+        onSearchOpen={() => setIsSearchOpen(true)}
+        onAiPicksClick={handleAiPicksClick}
+      />
+
+      <SearchOverlay
+        isOpen={isSearchOpen}
+        onClose={() => setIsSearchOpen(false)}
+        onMovieSelect={handleMovieClick}
+        onGetSimilar={handleGetSimilarFromSearch}
+      />
+
+      <MovieDetailModal
+        movieId={selectedMovieId}
+        onClose={() => setSelectedMovieId(null)}
+        onFindSimilar={handleFindSimilar}
+      />
+
+      <GenreBrowseModal
+        genreId={genreModal?.id ?? null}
+        genreName={genreModal?.name ?? ""}
+        onClose={() => setGenreModal(null)}
+        onMovieClick={handleMovieClick}
+      />
+
+      <Hero
+        onExploreClick={handleExploreClick}
+        onTrendingClick={handleTrendingClick}
+      />
+
+      <div className="section-divider mx-8 lg:mx-16" />
+
+      <div ref={trendingRef} id="trending">
+        <TrendingMovies onMovieClick={handleMovieClick} />
+      </div>
+
+      <div id="genres">
+        <GenreDiscovery onGenreClick={handleGenreClick} />
+      </div>
+
+      <div className="section-divider mx-8 lg:mx-16" />
+
+      <div ref={recommendationsRef} id="recommendations">
+        <AIRecommendations
+          onMovieClick={handleMovieClick}
+          onFindSimilar={handleFindSimilar}
+          searchInputRef={aiSearchInputRef}
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+      </div>
+
+      <div className="section-divider mx-8 lg:mx-16" />
+
+      <div id="collections">
+        <FeaturedCollections onMovieClick={handleMovieClick} />
+      </div>
+
+      <Testimonials />
+      <Footer />
+    </main>
   );
 }
