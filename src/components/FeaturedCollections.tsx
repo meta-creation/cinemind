@@ -127,7 +127,7 @@ function CollectionMovieCard({
       className="group cursor-pointer"
     >
       {/* Poster */}
-      <div className="aspect-[2/3] rounded-sm overflow-hidden relative bg-charcoal">
+      <div className="aspect-[2/3] rounded-xl overflow-hidden relative bg-charcoal">
         <Image
           src={posterUrl}
           alt={movie.title}
@@ -138,7 +138,7 @@ function CollectionMovieCard({
         {/* Hover overlay */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
         {/* Crimson border on hover */}
-        <div className="absolute inset-0 rounded-sm border border-transparent group-hover:border-crimson/20 transition-colors duration-500 pointer-events-none" />
+        <div className="absolute inset-0 rounded-xl border border-transparent group-hover:border-crimson/20 transition-colors duration-500 pointer-events-none" />
       </div>
 
       {/* Info */}
@@ -155,7 +155,7 @@ function CollectionMovieCard({
 function ShimmerCard() {
   return (
     <div>
-      <div className="aspect-[2/3] rounded-sm shimmer" />
+      <div className="aspect-[2/3] rounded-xl shimmer" />
       <div className="mt-3 space-y-1.5">
         <div className="h-3.5 w-3/4 rounded shimmer" />
         <div className="h-3 w-1/3 rounded shimmer" />

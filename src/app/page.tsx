@@ -13,6 +13,7 @@ import AIRecommendations from "@/components/AIRecommendations";
 import FeaturedCollections from "@/components/FeaturedCollections";
 import Testimonials from "@/components/Testimonials";
 import Footer from "@/components/Footer";
+import Features from "@/components/Features";
 
 export default function Home() {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -130,6 +131,11 @@ export default function Home() {
       </div>
 
       <Testimonials />
+
+      <div className="section-divider mx-8 lg:mx-16" />
+
+      <Features />
+
       <Footer />
     </main>
   );

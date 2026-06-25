@@ -3,8 +3,9 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import Image from 'next/image';
 import { motion, AnimatePresence, useInView } from 'framer-motion';
-import { Sparkles, Search, Star, X } from 'lucide-react';
+import { Sparkles, Search, Star, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import MovieSuggestionRow from '@/components/MovieSuggestionRow';
+import MovieCard from '@/components/MovieCard';
 import {
   useLocalMovieSearch,
   getLocalMovieById,
@@ -37,6 +38,8 @@ const POPULAR_PICKS = [
   { id: 680, title: 'Pulp Fiction' },
 ];
 
+const smoothEasing = [0.25, 0.1, 0.25, 1] as const;
+
 export default function AIRecommendations({
   onMovieClick,
   onFindSimilar,
@@ -47,8 +50,16 @@ export default function AIRecommendations({
   const [selectedDetail, setSelectedDetail] = useState<MovieDetail | null>(null);
   const [recommendations, setRecommendations] = useState<MovieDetail[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [loaderProgress, setLoaderProgress] = useState(0);
+  const [fetchCompleted, setFetchCompleted] = useState(false);
   const [dropdownIndex, setDropdownIndex] = useState(0);
   const [posterUrls, setPosterUrls] = useState<Record<number, string | null>>({});
+
+  const fetchResultsRef = useRef<{
+    selectedDetail: MovieDetail | null;
+    recommendations: MovieDetail[];
+    isDone: boolean;
+  }>({ selectedDetail: null, recommendations: [], isDone: false });
 
   const {
     searchResults,
@@ -66,51 +77,106 @@ export default function AIRecommendations({
   const dropdownRef = useRef<HTMLDivElement>(null);
   const isInView = useInView(sectionRef, { once: true, margin: '-100px' });
 
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(true);
+
+  const updateScrollButtons = () => {
+    const el = scrollRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 0);
+    setCanScrollRight(el.scrollLeft < el.scrollWidth - el.clientWidth - 1);
+  };
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    el.addEventListener('scroll', updateScrollButtons, { passive: true });
+    updateScrollButtons();
+    return () => el.removeEventListener('scroll', updateScrollButtons);
+  }, [recommendations]);
+
+  const scroll = (direction: 'left' | 'right') => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const offset = direction === 'left' ? -500 : 500;
+    el.scrollBy({ left: offset, behavior: 'smooth' });
+  };
+
   const loadRecommendations = useCallback(async (movie: LocalMovie) => {
     setSelectedMovie(movie);
     setSearchQuery(movie.title);
     setShowDropdown(false);
     setIsLoading(true);
+    setLoaderProgress(0);
+    setFetchCompleted(false);
     setRecommendations([]);
     setSelectedDetail(null);
+    fetchResultsRef.current = { selectedDetail: null, recommendations: [], isDone: false };
+
+    // Start progress animation
+    const intervalTime = 65; 
+    const interval = setInterval(() => {
+      setLoaderProgress((prev) => {
+        if (prev >= 100) {
+          clearInterval(interval);
+          return 100;
+        }
+        // Increment progress by small random steps
+        const next = prev + Math.floor(Math.random() * 4) + 2;
+        return next > 100 ? 100 : next;
+      });
+    }, intervalTime);
 
     try {
       const selRes = await fetch(
         `https://api.themoviedb.org/3/movie/${movie.id}?api_key=${TMDB_API_KEY}`
       );
       const selData = (await selRes.json()) as MovieDetail;
-      setSelectedDetail(selData);
-    } catch {
-      setSelectedDetail(null);
-    }
 
-    const recIds = getRecommendationIds(movie.id);
-    if (!recIds || recIds.length === 0) {
-      setIsLoading(false);
-      return;
-    }
+      const recIds = getRecommendationIds(movie.id);
+      let recMovies: MovieDetail[] = [];
+      if (recIds && recIds.length > 0) {
+        const fetched = await Promise.all(
+          recIds.slice(0, 10).map(async (id) => {
+            try {
+              const res = await fetch(
+                `https://api.themoviedb.org/3/movie/${id}?api_key=${TMDB_API_KEY}`
+              );
+              if (!res.ok) return null;
+              return (await res.json()) as MovieDetail;
+            } catch {
+              return null;
+            }
+          })
+        );
+        recMovies = fetched.filter((m): m is MovieDetail => m !== null);
+      }
 
-    try {
-      const fetched = await Promise.all(
-        recIds.slice(0, 10).map(async (id) => {
-          try {
-            const res = await fetch(
-              `https://api.themoviedb.org/3/movie/${id}?api_key=${TMDB_API_KEY}`
-            );
-            if (!res.ok) return null;
-            return (await res.json()) as MovieDetail;
-          } catch {
-            return null;
-          }
-        })
-      );
-      setRecommendations(fetched.filter((m): m is MovieDetail => m !== null));
+      fetchResultsRef.current = {
+        selectedDetail: selData,
+        recommendations: recMovies,
+        isDone: true,
+      };
+      setFetchCompleted(true);
     } catch {
-      setRecommendations([]);
-    } finally {
-      setIsLoading(false);
+      fetchResultsRef.current = {
+        selectedDetail: null,
+        recommendations: [],
+        isDone: true,
+      };
+      setFetchCompleted(true);
     }
   }, [getRecommendationIds, setShowDropdown]);
+
+  // Synchronize loading completeness
+  useEffect(() => {
+    if (isLoading && loaderProgress === 100 && fetchCompleted) {
+      setSelectedDetail(fetchResultsRef.current.selectedDetail);
+      setRecommendations(fetchResultsRef.current.recommendations);
+      setIsLoading(false);
+    }
+  }, [isLoading, loaderProgress, fetchCompleted]);
 
   const handleSearch = useCallback(
     (query: string) => {
@@ -200,21 +266,6 @@ export default function AIRecommendations({
     filterMovies('');
   };
 
-  const gridVariants = {
-    hidden: {},
-    visible: { transition: { staggerChildren: 0.07 } },
-  };
-
-  const cardVariants = {
-    hidden: { opacity: 0, y: 30, scale: 0.95 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      scale: 1,
-      transition: { duration: 0.5, ease: [0.25, 0.1, 0.25, 1] as const },
-    },
-  };
-
   return (
     <section ref={sectionRef} className="py-24 lg:py-32 relative">
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-crimson/5 rounded-full blur-[150px] pointer-events-none" />
@@ -240,35 +291,58 @@ export default function AIRecommendations({
           </p>
         </motion.div>
 
-        {/* Search */}
+        {/* Search / Active Filter */}
         <motion.div
           className="mt-12 max-w-xl mx-auto relative"
           initial={{ opacity: 0, y: 20 }}
           animate={isInView ? { opacity: 1, y: 0 } : {}}
           transition={{ duration: 0.7, delay: 0.15, ease: [0.25, 0.1, 0.25, 1] }}
         >
-          <div className="relative">
-            <Search className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-muted pointer-events-none" />
-            <input
-              ref={inputRef}
-              type="text"
-              value={searchQuery}
-              onChange={(e) => handleSearch(e.target.value)}
-              onFocus={() => {
-                if (searchResults.length > 0) setShowDropdown(true);
-              }}
-              placeholder="Search for a movie..."
-              className="w-full glass rounded-sm pl-14 pr-12 py-4 text-lg bg-charcoal/50 border border-white/10 focus:border-crimson/50 outline-none text-soft-white placeholder:text-muted transition-all duration-300"
-            />
-            {searchQuery && (
+          {selectedMovie ? (
+            /* Active capsule tag showing what movie is selected */
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              className="flex items-center justify-between bg-crimson/5 border border-crimson/25 rounded-full px-6 py-3.5 text-soft-white shadow-[0_0_20px_rgba(229,9,20,0.05)]"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <Sparkles className="w-4 h-4 text-crimson animate-pulse shrink-0" />
+                <span className="text-xs text-muted-light tracking-wider uppercase shrink-0 font-medium font-sans">Matching taste for:</span>
+                <span className="font-serif italic text-sm text-crimson font-bold truncate">{selectedMovie.title}</span>
+              </div>
               <button
                 onClick={handleClear}
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-muted hover:text-soft-white transition-colors cursor-pointer"
+                className="text-muted hover:text-crimson hover:scale-110 transition-all duration-300 cursor-pointer p-1 shrink-0 ml-2"
+                aria-label="Clear selection"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
-            )}
-          </div>
+            </motion.div>
+          ) : (
+            <div className="relative glass rounded-full border border-white/10 focus-within:border-crimson/30 focus-within:shadow-[0_0_30px_rgba(229,9,20,0.15)] transition-all duration-300 group">
+              <Search className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-muted group-focus-within:text-crimson transition-colors duration-300 pointer-events-none" />
+              <input
+                ref={inputRef}
+                type="text"
+                value={searchQuery}
+                onChange={(e) => handleSearch(e.target.value)}
+                onFocus={() => {
+                  if (searchResults.length > 0) setShowDropdown(true);
+                }}
+                placeholder="Search for a movie you love..."
+                className="w-full bg-transparent py-3.5 text-base outline-none text-soft-white placeholder:text-muted/40 caret-crimson transition-all duration-300"
+                style={{ paddingLeft: '3.5rem', paddingRight: '3rem' }}
+              />
+              {searchQuery && (
+                <button
+                  onClick={handleClear}
+                  className="absolute right-5 top-1/2 -translate-y-1/2 text-muted hover:text-soft-white transition-colors cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+          )}
 
           {/* Popular picks */}
           {!searchQuery && !selectedMovie && (
@@ -277,7 +351,7 @@ export default function AIRecommendations({
                 <button
                   key={pick.id}
                   onClick={() => handleSelectMovie(pick)}
-                  className="text-xs border border-white/10 rounded-full px-3 py-1.5 text-muted hover:text-soft-white hover:border-crimson/30 transition-all cursor-pointer"
+                  className="text-xs border border-white/10 rounded-full px-3 py-1.5 text-muted hover:text-soft-white hover:border-crimson/30 transition-all cursor-pointer font-sans"
                 >
                   {pick.title}
                 </button>
@@ -294,7 +368,7 @@ export default function AIRecommendations({
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
                 transition={{ duration: 0.2 }}
-                className="absolute w-full glass rounded-sm mt-2 max-h-[360px] overflow-y-auto border border-white/10 z-50 divide-y divide-white/5"
+                className="absolute w-full glass rounded-xl mt-2 max-h-[360px] overflow-y-auto overflow-hidden border border-white/10 z-50 divide-y divide-white/5 shadow-[0_15px_30px_rgba(0,0,0,0.5)]"
                 role="listbox"
               >
                 {searchResults.map((movie, index) => (
@@ -314,185 +388,173 @@ export default function AIRecommendations({
           </AnimatePresence>
         </motion.div>
 
-        {/* Selected movie hero card */}
+        {/* Selected movie details compact tag */}
         <AnimatePresence mode="wait">
           {selectedMovie && selectedDetail && !isLoading && recommendations.length > 0 && (
             <motion.div
               key="source-hero"
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              className="mt-10 max-w-3xl mx-auto"
-            >
-              <p className="text-center text-muted text-sm mb-4">
-                Because you liked{' '}
-                <span className="text-soft-white font-serif italic">
-                  {selectedMovie.title}
-                </span>
-              </p>
-              <div className="glass rounded-sm border border-white/10 p-5 flex gap-5">
-                {selectedDetail.poster_path && (
-                  <Image
-                    src={getPosterUrl(selectedDetail.poster_path, 'md')}
-                    alt={selectedDetail.title}
-                    width={80}
-                    height={120}
-                    className="rounded-sm flex-shrink-0"
-                  />
-                )}
-                <div className="min-w-0">
-                  <h3 className="font-serif text-xl font-bold text-soft-white">
-                    {selectedDetail.title}
-                  </h3>
-                  <div className="flex items-center gap-3 mt-1 text-sm text-muted">
-                    <span>{getYear(selectedDetail.release_date)}</span>
-                    {selectedDetail.vote_average > 0 && (
-                      <span className="flex items-center gap-1">
-                        <Star className="w-3 h-3 text-amber-400 fill-amber-400" />
-                        {selectedDetail.vote_average.toFixed(1)}
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-muted text-sm mt-2 line-clamp-2">
-                    {selectedDetail.overview}
-                  </p>
-                </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Loading selected */}
-        <AnimatePresence mode="wait">
-          {selectedMovie && isLoading && (
-            <motion.div
-              key="loading-selected"
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
-              className="mt-8 flex flex-col items-center"
+              className="mt-10 max-w-2xl mx-auto flex items-center gap-4 glass rounded-xl p-4 text-left shadow-lg border border-white/10"
             >
-              <div className="flex items-center gap-5">
-                {selectedDetail?.poster_path ? (
-                  <Image
-                    src={getPosterUrl(selectedDetail.poster_path, 'sm')}
-                    alt={selectedMovie.title}
-                    width={60}
-                    height={90}
-                    className="rounded-sm shadow-lg"
-                  />
-                ) : (
-                  <div className="w-[60px] h-[90px] bg-charcoal rounded-sm shimmer" />
-                )}
-                <div>
-                  <p className="font-serif text-xl font-semibold text-soft-white">
-                    {selectedMovie.title}
-                  </p>
-                  <div className="flex items-center gap-2 mt-1 text-crimson">
-                    <motion.div
-                      animate={{ rotate: 360 }}
-                      transition={{ duration: 2, repeat: Infinity, ease: 'linear' }}
-                    >
-                      <Sparkles className="w-4 h-4" />
-                    </motion.div>
-                    <span className="text-sm font-medium">Finding similar films...</span>
-                  </div>
-                </div>
+              {selectedDetail.poster_path && (
+                <img
+                  src={getPosterUrl(selectedDetail.poster_path, 'sm')}
+                  alt={selectedDetail.title}
+                  className="w-12 h-18 rounded-lg object-cover shadow-lg border border-white/5 shrink-0"
+                  draggable={false}
+                />
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="text-[9px] text-crimson font-bold tracking-wider uppercase font-sans">Source Influence</p>
+                <h3 className="font-serif text-base font-bold text-soft-white mt-1 truncate">
+                  {selectedDetail.title}
+                </h3>
+                <p className="text-muted text-xs line-clamp-1 mt-1 font-light font-sans">
+                  {selectedDetail.overview}
+                </p>
               </div>
             </motion.div>
           )}
         </AnimatePresence>
 
-        {/* Shimmer grid */}
+        {/* Cinematic Loading Sequence */}
         <AnimatePresence>
-          {isLoading && (
+          {selectedMovie && isLoading && (
             <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="mt-12 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6"
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.96 }}
+              transition={{ duration: 0.5, ease: smoothEasing }}
+              className="mt-16 max-w-2xl mx-auto glass rounded-2xl p-8 border border-crimson/20 shadow-[0_25px_60px_rgba(0,0,0,0.8),_0_0_30px_rgba(229,9,20,0.08)] overflow-hidden relative"
             >
-              {Array.from({ length: 5 }).map((_, i) => (
-                <div key={i} className="space-y-3">
-                  <div className="aspect-[2/3] rounded-sm shimmer" />
-                  <div className="h-4 w-3/4 rounded shimmer" />
-                  <div className="h-3 w-1/2 rounded shimmer" />
+              {/* Volumetric Red Spotlight Light Beam background */}
+              <div 
+                className="absolute -left-20 -bottom-20 w-80 h-80 pointer-events-none opacity-40"
+                style={{
+                  background: 'radial-gradient(circle, rgba(229,9,20,0.2) 0%, rgba(229,9,20,0.03) 50%, transparent 70%)',
+                }}
+              />
+              
+              <div className="relative z-10 flex flex-col items-center text-center">
+                {/* Projector lens silhouette with animated light beam */}
+                <div className="w-20 h-20 bg-charcoal rounded-full border border-white/10 flex items-center justify-center relative shadow-[0_0_30px_rgba(255,255,255,0.05)]">
+                  {/* Glowing lens core */}
+                  <motion.div
+                    animate={{
+                      scale: [0.9, 1.15, 0.95, 1.1, 0.9],
+                      opacity: [0.7, 1, 0.8, 1, 0.7],
+                    }}
+                    transition={{
+                      duration: 3,
+                      repeat: Infinity,
+                      ease: 'easeInOut',
+                    }}
+                    className="w-8 h-8 rounded-full bg-crimson shadow-[0_0_20px_#E50914] flex items-center justify-center"
+                  >
+                    <Sparkles className="w-4 h-4 text-white" />
+                  </motion.div>
+                  {/* Outward light beam effect */}
+                  <div className="absolute inset-0 rounded-full border border-crimson/30 animate-ping opacity-25" />
                 </div>
-              ))}
+ 
+                {/* Animated status texts */}
+                <h3 className="font-serif text-2xl font-bold text-soft-white mt-6">
+                  {loaderProgress < 40 
+                    ? 'Powering on projector...' 
+                    : loaderProgress < 75 
+                    ? 'AI decoding film DNA...' 
+                    : 'Surfacing matching recommendations...'}
+                </h3>
+                <p className="text-muted text-xs tracking-wider uppercase mt-2">
+                  Finding perfect movies for you
+                </p>
+ 
+                {/* Movie subtitle details */}
+                <div className="mt-4 px-4 py-2 border border-white/5 bg-black/40 rounded-full inline-flex items-center gap-2">
+                  <span className="text-xs text-muted-light font-light">Target taste:</span>
+                  <span className="text-xs text-crimson font-medium font-serif italic">{selectedMovie.title}</span>
+                </div>
+ 
+                {/* Progress Bar Container */}
+                <div className="w-full max-w-md bg-black/60 border border-white/5 rounded-full h-2.5 mt-8 overflow-hidden relative">
+                  {/* Glowing progress filling */}
+                  <motion.div
+                    className="h-full bg-crimson rounded-full shadow-[0_0_15px_#E50914]"
+                    style={{ width: `${loaderProgress}%` }}
+                    transition={{ ease: 'easeOut' }}
+                  />
+                </div>
+                
+                {/* Progress Percentage */}
+                <span className="text-xs font-mono text-muted-light mt-3">
+                  {loaderProgress}%
+                </span>
+              </div>
             </motion.div>
           )}
         </AnimatePresence>
 
-        {/* Recommendations grid */}
+        {/* Recommendations carousel */}
         <AnimatePresence mode="wait">
           {!isLoading && recommendations.length > 0 && (
             <motion.div
               key="recommendations"
-              className="mt-12 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6"
-              variants={gridVariants}
-              initial="hidden"
-              animate="visible"
+              className="mt-12 relative group/recommendations"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
+              transition={{ duration: 0.6, ease: smoothEasing }}
             >
-              {recommendations.map((movie) => (
-                <motion.div
-                  key={movie.id}
-                  variants={cardVariants}
-                  whileHover={{ scale: 1.03, y: -5 }}
-                  transition={{ duration: 0.3 }}
-                  className="group cursor-pointer"
-                  onClick={() => onMovieClick?.(movie.id)}
+              {/* Left Fade Mask */}
+              <div className="absolute left-0 top-0 bottom-0 w-16 z-10 bg-gradient-to-r from-background to-transparent pointer-events-none" />
+
+              {/* Right Fade Mask */}
+              <div className="absolute right-0 top-0 bottom-0 w-16 z-10 bg-gradient-to-l from-background to-transparent pointer-events-none" />
+
+              {/* Scroll Controls */}
+              {canScrollLeft && (
+                <button
+                  onClick={() => scroll('left')}
+                  className="absolute left-4 top-1/2 -translate-y-1/2 z-20 flex items-center justify-center w-10 h-10 rounded-full glass hover:border-border-hover transition-all duration-300 text-soft-white hover:text-crimson cursor-pointer shadow-lg"
+                  aria-label="Scroll left"
                 >
-                  <div className="relative aspect-[2/3] rounded-sm overflow-hidden border border-white/5 group-hover:border-white/10 transition-colors duration-300">
-                    {movie.poster_path ? (
-                      <Image
-                        src={getPosterUrl(movie.poster_path, 'lg')}
-                        alt={movie.title}
-                        fill
-                        sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 20vw"
-                        className="object-cover group-hover:scale-105 transition-transform duration-700"
-                      />
-                    ) : (
-                      <div className="w-full h-full bg-charcoal flex items-center justify-center">
-                        <Sparkles className="w-8 h-8 text-muted" />
-                      </div>
-                    )}
+                  <ChevronLeft className="w-5 h-5" />
+                </button>
+              )}
+              {canScrollRight && (
+                <button
+                  onClick={() => scroll('right')}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 z-20 flex items-center justify-center w-10 h-10 rounded-full glass hover:border-border-hover transition-all duration-300 text-soft-white hover:text-crimson cursor-pointer shadow-lg"
+                  aria-label="Scroll right"
+                >
+                  <ChevronRight className="w-5 h-5" />
+                </button>
+              )}
 
-                    <div className="absolute top-2 right-2 flex items-center gap-1 bg-black/70 backdrop-blur-sm px-2 py-1 rounded-sm text-xs">
-                      <Star className="w-3 h-3 text-amber-400 fill-amber-400" />
-                      <span className="text-soft-white font-medium">
-                        {movie.vote_average?.toFixed(1)}
-                      </span>
-                    </div>
-
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-3">
-                      <p className="text-xs text-soft-white/90">View details</p>
-                    </div>
-
-                    {onFindSimilar && (
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onFindSimilar(movie.id, movie.title);
-                        }}
-                        className="absolute top-2 left-2 w-8 h-8 rounded-full bg-black/60 backdrop-blur-sm flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer hover:bg-crimson/80"
-                        aria-label="Find similar to this film"
-                      >
-                        <Sparkles className="w-3.5 h-3.5 text-crimson group-hover:text-white" />
-                      </button>
-                    )}
+              {/* Carousel container */}
+              <div
+                ref={scrollRef}
+                className="flex gap-5 overflow-x-auto scrollbar-hide px-8 lg:px-16 snap-x snap-mandatory py-4"
+              >
+                {recommendations.map((movie, i) => (
+                  <div
+                    key={movie.id}
+                    className="flex-shrink-0 w-[180px] md:w-[200px] snap-start"
+                  >
+                    <MovieCard
+                      id={movie.id}
+                      title={movie.title}
+                      posterPath={movie.poster_path}
+                      releaseDate={movie.release_date}
+                      rating={movie.vote_average}
+                      index={i}
+                      onMovieClick={onMovieClick}
+                    />
                   </div>
-
-                  <div className="mt-3">
-                    <h4 className="text-soft-white font-medium text-sm truncate group-hover:text-crimson transition-colors duration-300">
-                      {movie.title}
-                    </h4>
-                    <p className="text-muted text-xs mt-1">
-                      {getYear(movie.release_date)}
-                    </p>
-                  </div>
-                </motion.div>
-              ))}
+                ))}
+              </div>
             </motion.div>
           )}
         </AnimatePresence>

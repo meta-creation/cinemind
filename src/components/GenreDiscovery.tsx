@@ -126,7 +126,7 @@ export default function GenreDiscovery({ onGenreClick }: GenreDiscoveryProps) {
             whileTap={{ scale: 0.98 }}
             transition={{ duration: 0.3, ease: [0.25, 0.1, 0.25, 1] }}
             onClick={() => onGenreClick?.(genre.id, genre.name)}
-            className="relative overflow-hidden rounded-sm aspect-[16/10] cursor-pointer group border border-white/5 hover:border-white/10 transition-colors duration-300 text-left w-full"
+            className="relative overflow-hidden rounded-xl aspect-[16/10] cursor-pointer group border border-white/5 hover:border-white/10 transition-colors duration-300 text-left w-full"
           >
             {/* Background Image */}
             {backdropMap[genre.id] ? (

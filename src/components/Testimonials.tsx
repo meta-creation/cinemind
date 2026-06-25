@@ -58,7 +58,7 @@ function TestimonialCard({
         delay: index * 0.15,
       }}
       whileHover={{ y: -4 }}
-      className="glass rounded-sm p-8 relative group hover:border-crimson/20 transition-all duration-500 cursor-pointer card-lift"
+      className="glass rounded-2xl p-8 relative group hover:border-crimson/20 transition-all duration-500 cursor-pointer card-lift"
     >
       {/* Decorative Quote Mark */}
       <span className="absolute top-4 left-6 text-6xl text-crimson/10 font-serif leading-none select-none pointer-events-none group-hover:text-crimson/20 transition-colors duration-500">
@@ -101,7 +101,7 @@ function TestimonialCard({
       </div>
 
       {/* Hover glow */}
-      <div className="absolute inset-0 rounded-sm bg-gradient-to-t from-crimson/[0.02] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
+      <div className="absolute inset-0 rounded-2xl bg-gradient-to-t from-crimson/[0.02] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
     </motion.div>
   );
 }

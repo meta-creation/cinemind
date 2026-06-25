@@ -101,10 +101,10 @@ export default function Footer() {
         {/* Bottom Section */}
         <div className="mt-12 pt-8 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-4">
           <p className="text-muted text-xs">
-            &copy; 2024 Cinemind. All rights reserved.
+            &copy; 2026 Cinemind. All rights reserved.
           </p>
           <p className="text-muted text-xs flex items-center gap-1.5">
-            <Film className="w-3 h-3" />
+            <Film className="w-3 h-3 text-crimson" />
             Data provided by TMDB. Built with machine learning.
           </p>
         </div>

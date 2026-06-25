@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Star } from 'lucide-react';
+import { Star, Sparkles, Play } from 'lucide-react';
+import Projector3D from '@/components/Projector3D';
 
 /* ──────────────────────────── Types ──────────────────────────── */
 
@@ -69,151 +70,143 @@ export default function Hero({ onExploreClick, onTrendingClick }: HeroProps) {
 
   const currentMovie: TMDBMovie | undefined = movies[currentIndex];
 
-  const releaseYear = useCallback((date: string) => {
-    return date ? new Date(date).getFullYear() : '';
-  }, []);
-
   /* ── Stagger helpers ── */
   const stagger = (i: number) => ({
     initial: { opacity: 0, y: 30 },
     animate: { opacity: 1, y: 0 },
-    transition: { duration: 0.7, delay: 0.3 + i * 0.15, ease: smoothEasing },
+    transition: { duration: 0.7, delay: 0.2 + i * 0.12, ease: smoothEasing },
   });
 
   return (
-    <section className="relative h-screen min-h-[800px] w-full overflow-hidden bg-background">
-      {/* ═══════════════ Background Carousel ═══════════════ */}
+    <section className="relative h-screen min-h-[820px] w-full overflow-hidden bg-black flex items-center">
+      {/* ═══════════════ Ambient Dynamic Color Glow ═══════════════ */}
       <AnimatePresence mode="wait">
         {currentMovie?.backdrop_path && (
           <motion.div
             key={currentMovie.id}
-            className="absolute inset-0"
+            className="absolute inset-0 z-0 pointer-events-none"
             initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
+            animate={{ opacity: 0.22 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 1.5, ease: smoothEasing }}
+            transition={{ duration: 1.8, ease: smoothEasing }}
           >
             <img
               src={`${TMDB_IMAGE_BASE}${currentMovie.backdrop_path}`}
               alt={currentMovie.title}
-              className="h-full w-full object-cover"
+              className="h-full w-full object-cover blur-[110px] scale-125"
               draggable={false}
             />
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* ═══════════════ Gradient Overlays ═══════════════ */}
-      <div className="absolute inset-0 bg-gradient-to-r from-[#050505] via-[#050505]/80 to-transparent" />
-      <div className="absolute inset-0 bg-gradient-to-t from-[#050505] via-transparent to-transparent" />
+      {/* ═══════════════ Gradient Scrim Overlays ═══════════════ */}
+      <div className="absolute inset-0 bg-gradient-to-r from-black via-black/80 to-transparent pointer-events-none z-0" />
+      <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent pointer-events-none z-0" />
       {/* Noise texture */}
-      <div className="noise absolute inset-0 pointer-events-none" />
+      <div className="noise absolute inset-0 pointer-events-none z-0" />
 
-      {/* ═══════════════ Left Content ═══════════════ */}
-      <div className="absolute inset-0 z-10 flex items-center">
-        <div className="px-8 lg:px-16 max-w-2xl">
-          {/* Red label */}
-          <motion.div
-            {...stagger(0)}
-            className="flex items-center gap-4"
-          >
-            <div className="line-accent" />
-            <span className="uppercase tracking-[0.3em] text-crimson font-sans text-xs font-medium">
-              A Content-Based Recommender
-            </span>
-          </motion.div>
-
-          {/* Headline */}
-          <motion.h1
-            {...stagger(1)}
-            className="mt-6 text-5xl md:text-6xl lg:text-7xl font-bold leading-[1.1] text-soft-white"
-            style={{ fontFamily: 'var(--font-serif)' }}
-          >
-            Find the next film
-            <br />
-            that <span className="italic text-crimson">moves</span> you.
-          </motion.h1>
-
-          {/* Description */}
-          <motion.p
-            {...stagger(2)}
-            className="mt-6 text-muted-light text-base md:text-lg leading-relaxed max-w-lg font-light"
-          >
-            We analyze thousands of films — their cast, genres, keywords, and
-            story DNA — to discover movies that resonate with your taste.
-          </motion.p>
-
-          {/* CTA Buttons */}
-          <motion.div {...stagger(3)} className="mt-10 flex flex-wrap gap-4">
-            <motion.button
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.97 }}
-              onClick={onExploreClick}
-              className="btn-sweep px-8 py-4 bg-crimson hover:bg-crimson-dark hover:shadow-[0_0_30px_rgba(217,4,41,0.3)] text-white rounded-none font-medium text-sm tracking-wider uppercase transition-all duration-300 cursor-pointer"
-            >
-              Explore Movies
-            </motion.button>
-
-            <motion.button
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.97 }}
-              onClick={onTrendingClick}
-              className="btn-sweep px-8 py-4 border border-white/20 hover:border-white/40 hover:bg-white/5 text-soft-white rounded-none font-medium text-sm tracking-wider uppercase transition-all duration-300 cursor-pointer"
-            >
-              Browse Trending
-            </motion.button>
-          </motion.div>
-        </div>
-      </div>
-
-      {/* ═══════════════ Right Side — Current Movie Info ═══════════════ */}
-      <div className="absolute right-0 bottom-32 z-10 hidden lg:block px-16 text-right">
-        <AnimatePresence mode="wait">
-          {currentMovie && (
+      {/* ═══════════════ Main Content Grid ═══════════════ */}
+      <div className="w-full max-w-[1400px] mx-auto px-8 lg:px-16 relative z-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 w-full items-center">
+          
+          {/* Left Column: Text & CTAs */}
+          <div className="lg:col-span-7 flex flex-col justify-center text-left">
+            {/* AI Powered Badge */}
             <motion.div
-              key={currentMovie.id}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              transition={{ duration: 0.6, ease: smoothEasing }}
+              {...stagger(0)}
+              className="flex items-center gap-2 w-fit px-3 py-1.5 rounded-full border border-crimson/30 bg-crimson/5 shadow-[0_0_15px_rgba(229,9,20,0.15)]"
             >
-              <span className="text-muted uppercase tracking-[0.2em] text-xs font-sans">
-                Now Featuring
+              <Sparkles size={11} className="text-crimson" />
+              <span className="text-[10px] uppercase tracking-[0.25em] text-crimson font-semibold">
+                AI Powered
               </span>
+            </motion.div>
 
-              <h3
-                className="mt-2 text-2xl text-soft-white"
-                style={{ fontFamily: 'var(--font-serif)' }}
+            {/* Headline */}
+            <motion.h1
+              {...stagger(1)}
+              className="mt-6 text-5xl md:text-6xl lg:text-7xl font-bold leading-[1.1] text-soft-white font-serif tracking-tight"
+            >
+              Cinema<span className="text-crimson">Mind</span>
+              <span className="text-crimson">.</span>
+            </motion.h1>
+
+            {/* Description */}
+            <motion.p
+              {...stagger(2)}
+              className="mt-6 text-muted-light text-base md:text-lg leading-relaxed max-w-lg font-light"
+            >
+              Discover movies that match your mind, mood, and taste. We decode film DNA to find cinema that resonates with you.
+            </motion.p>
+
+            {/* CTA Buttons */}
+            <motion.div {...stagger(3)} className="mt-8 flex flex-wrap gap-4 items-center">
+              <motion.button
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                onClick={onExploreClick}
+                className="btn-sweep px-8 py-3.5 bg-crimson hover:bg-crimson-dark text-white rounded-none font-medium text-xs tracking-widest uppercase transition-all duration-300 cursor-pointer shadow-[0_0_30px_rgba(229,9,20,0.35)]"
               >
-                {currentMovie.title}
-              </h3>
+                Get Recommendations
+              </motion.button>
 
-              <div className="mt-2 flex items-center justify-end gap-3 text-sm text-muted-light">
-                <span className="flex items-center gap-1">
-                  <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
-                  {currentMovie.vote_average.toFixed(1)}
-                </span>
-                <span className="text-muted/50">•</span>
-                <span>{releaseYear(currentMovie.release_date)}</span>
+              <motion.button
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                onClick={onTrendingClick}
+                className="btn-sweep px-8 py-3.5 border border-white/10 hover:border-white/20 hover:bg-white/5 text-soft-white rounded-none font-medium text-xs tracking-widest uppercase transition-all duration-300 cursor-pointer flex items-center gap-2"
+              >
+                <Play size={10} fill="white" className="ml-0.5" />
+                How It Works
+              </motion.button>
+            </motion.div>
+
+            {/* Statistics Row */}
+            <motion.div
+              {...stagger(4)}
+              className="mt-12 pt-8 border-t border-white/5 grid grid-cols-4 gap-4"
+            >
+              <div>
+                <p className="text-xl md:text-2xl font-bold text-soft-white font-serif">10K+</p>
+                <p className="text-[9px] text-muted uppercase tracking-widest mt-1">Movies</p>
+              </div>
+              <div>
+                <p className="text-xl md:text-2xl font-bold text-soft-white font-serif">5K+</p>
+                <p className="text-[9px] text-muted uppercase tracking-widest mt-1">Users</p>
+              </div>
+              <div>
+                <p className="text-xl md:text-2xl font-bold text-soft-white font-serif">98%</p>
+                <p className="text-[9px] text-muted uppercase tracking-widest mt-1">Accuracy</p>
+              </div>
+              <div>
+                <p className="text-xl md:text-2xl font-bold text-soft-white font-serif">24/7</p>
+                <p className="text-[9px] text-muted uppercase tracking-widest mt-1">AI Assistant</p>
               </div>
             </motion.div>
-          )}
-        </AnimatePresence>
+          </div>
+
+          {/* Right Column: 3D Projector Scene */}
+          <div className="lg:col-span-5 hidden lg:block relative z-10">
+            <Projector3D />
+          </div>
+
+        </div>
       </div>
 
       {/* Scroll Down Indicator */}
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        transition={{ delay: 2, duration: 1 }}
+        transition={{ delay: 1.8, duration: 1 }}
         className="absolute bottom-8 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-2 cursor-pointer"
         onClick={onTrendingClick}
       >
-        <span className="text-[10px] uppercase tracking-[0.3em] text-muted font-medium">Scroll</span>
-        <div className="scroll-indicator w-5 h-8 rounded-full border border-white/20 flex items-start justify-center p-1.5">
+        <span className="text-[9px] uppercase tracking-[0.3em] text-muted font-medium">Scroll</span>
+        <div className="scroll-indicator w-5 h-8 rounded-full border border-white/10 flex items-start justify-center p-1.5">
           <motion.div
             animate={{ y: [0, 8, 0] }}
-            transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
+            transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
             className="w-1 h-1 rounded-full bg-crimson"
           />
         </div>

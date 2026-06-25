@@ -1,14 +1,14 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-background: #050505;
+  --color-background: #000000;
   --color-foreground: #F5F5F5;
   --color-charcoal: #111111;
   --color-charcoal-light: #1a1a1a;
   --color-charcoal-lighter: #222222;
-  --color-crimson: #D90429;
-  --color-crimson-dark: #B80324;
-  --color-crimson-glow: rgba(217, 4, 41, 0.3);
+  --color-crimson: #E50914;
+  --color-crimson-dark: #B81D24;
+  --color-crimson-glow: rgba(229, 9, 20, 0.3);
   --color-soft-white: #F5F5F5;
   --color-muted: #888888;
   --color-muted-light: #aaaaaa;

@@ -166,16 +166,16 @@ export default function SearchOverlay({
 
           <div className="max-w-6xl mx-auto px-8 pt-20 pb-16">
             {/* Search input */}
-            <div className="relative glass rounded-sm border border-white/10 focus-within:border-crimson/40 transition-colors duration-300">
-              <Search className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-muted pointer-events-none" />
+            <div className="relative glass rounded-full border border-white/10 focus-within:border-crimson/30 focus-within:shadow-[0_0_30px_rgba(229,9,20,0.15)] transition-all duration-300 group">
+              <Search className="absolute left-6 top-1/2 -translate-y-1/2 w-5 h-5 text-muted group-focus-within:text-crimson transition-colors duration-300 pointer-events-none" />
               <input
                 ref={inputRef}
                 type="text"
                 value={query}
                 onChange={(e) => handleQueryChange(e.target.value)}
                 placeholder="Search films..."
-                className="w-full bg-transparent pl-14 pr-12 py-5 text-2xl md:text-3xl outline-none text-soft-white placeholder:text-muted/50 caret-crimson"
-                style={{ fontFamily: "var(--font-serif)" }}
+                className="w-full bg-transparent py-4 text-xl md:text-2xl outline-none text-soft-white placeholder:text-muted/40 caret-crimson"
+                style={{ fontFamily: "var(--font-serif)", paddingLeft: '4rem', paddingRight: '3.5rem' }}
                 autoComplete="off"
                 spellCheck={false}
                 role="combobox"
@@ -185,13 +185,12 @@ export default function SearchOverlay({
               {query && (
                 <button
                   onClick={handleClear}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-muted hover:text-soft-white transition-colors cursor-pointer"
+                  className="absolute right-6 top-1/2 -translate-y-1/2 text-muted hover:text-soft-white transition-colors cursor-pointer"
                   aria-label="Clear search"
                 >
                   <X className="w-5 h-5" />
                 </button>
               )}
-              <div className="absolute bottom-0 left-5 right-5 h-px bg-gradient-to-r from-transparent via-crimson/40 to-transparent scale-x-0 focus-within:scale-x-100 transition-transform duration-500 origin-center pointer-events-none" />
             </div>
 
             {/* Loading */}
@@ -227,7 +226,7 @@ export default function SearchOverlay({
                           }}
                           className="flex-shrink-0 group cursor-pointer"
                         >
-                          <div className="w-16 h-24 rounded-sm overflow-hidden border border-white/5 group-hover:border-crimson/30 transition-colors">
+                          <div className="w-16 h-24 rounded-lg overflow-hidden border border-white/5 group-hover:border-crimson/30 transition-colors">
                             {item.posterPath ? (
                               <img
                                 src={getPosterUrl(item.posterPath, "sm")}
@@ -305,7 +304,7 @@ export default function SearchOverlay({
                     id="search-results-list"
                     ref={listRef}
                     role="listbox"
-                    className="lg:col-span-2 glass rounded-sm border border-white/10 max-h-[60vh] overflow-y-auto divide-y divide-white/5"
+                    className="lg:col-span-2 glass rounded-xl border border-white/10 max-h-[60vh] overflow-y-auto divide-y divide-white/5 overflow-hidden shadow-[0_15px_30px_rgba(0,0,0,0.5)]"
                   >
                     {results.map((movie, index) => (
                       <MovieSuggestionRow
@@ -329,7 +328,7 @@ export default function SearchOverlay({
                   {/* Preview panel — desktop only */}
                   {selectedMovie && (
                     <div className="hidden lg:block lg:col-span-3">
-                      <div className="glass rounded-sm border border-white/10 overflow-hidden sticky top-24">
+                      <div className="glass rounded-xl border border-white/10 overflow-hidden sticky top-24 shadow-[0_20px_40px_rgba(0,0,0,0.6)]">
                         {selectedMovie.backdrop_path && (
                           <div className="relative h-48 overflow-hidden">
                             <img
@@ -341,7 +340,7 @@ export default function SearchOverlay({
                           </div>
                         )}
                         <div className="p-6 flex gap-5">
-                          <div className="w-24 flex-shrink-0 rounded-sm overflow-hidden border border-white/10">
+                          <div className="w-24 flex-shrink-0 rounded-xl overflow-hidden border border-white/10">
                             {selectedMovie.poster_path ? (
                               <img
                                 src={getPosterUrl(selectedMovie.poster_path, "md")}

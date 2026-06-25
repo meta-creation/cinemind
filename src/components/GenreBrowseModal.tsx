@@ -84,7 +84,7 @@ export default function GenreBrowseModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ duration: 0.4, ease: [0.25, 0.1, 0.25, 1] }}
-            className="relative z-10 w-full max-w-5xl max-h-[90vh] overflow-y-auto rounded-sm bg-charcoal border border-white/10"
+            className="relative z-10 w-full max-w-5xl max-h-[90vh] overflow-y-auto rounded-2xl bg-charcoal border border-white/10"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-5 border-b border-white/5 bg-charcoal/95 backdrop-blur-sm">

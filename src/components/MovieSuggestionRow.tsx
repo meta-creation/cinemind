@@ -68,7 +68,7 @@ export default function MovieSuggestionRow({
           : 'border-transparent hover:bg-white/5 hover:border-crimson/50'
       }`}
     >
-      <div className="w-12 h-[72px] flex-shrink-0 rounded-sm overflow-hidden bg-charcoal border border-white/5">
+      <div className="w-12 h-[72px] flex-shrink-0 rounded-lg overflow-hidden bg-charcoal border border-white/5">
         {imgSrc ? (
           <img src={imgSrc} alt={title} className="w-full h-full object-cover" />
         ) : (
@@ -113,7 +113,7 @@ export default function MovieSuggestionRow({
             e.stopPropagation();
             onSelect();
           }}
-          className="text-[10px] uppercase tracking-wider px-2 py-1 rounded-sm border border-white/10 text-muted hover:text-soft-white hover:border-white/20 transition-colors"
+          className="text-[10px] uppercase tracking-wider px-3 py-1 rounded-full border border-white/10 text-muted hover:text-soft-white hover:border-white/20 transition-colors"
         >
           Details
         </button>
@@ -124,7 +124,7 @@ export default function MovieSuggestionRow({
               e.stopPropagation();
               onGetSimilar();
             }}
-            className="text-[10px] uppercase tracking-wider px-2 py-1 rounded-sm border border-crimson/30 text-crimson hover:bg-crimson/10 transition-colors flex items-center gap-1"
+            className="text-[10px] uppercase tracking-wider px-3 py-1 rounded-full border border-crimson/30 text-crimson hover:bg-crimson/10 transition-colors flex items-center gap-1"
           >
             <Sparkles className="w-2.5 h-2.5" />
             Similar
